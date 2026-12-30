@@ -1,79 +1,116 @@
-# AuthorFlow AI 
-
-Helps content platforms research, score and contact writers, with human approval.
-
+# AuthorFlow AI
+ 
+A full-stack app that helps a content platform find writers, research and score them, draft outreach in four languages and track follow-ups, with a person approving every message.
+ 
+**Live demo:** _add your Vercel link_ (the free server can take about a minute to wake up)
+ 
+## The problem
+Finding and contacting writers is slow, manual work: collecting profiles, judging fit, writing messages and remembering who to follow up. AuthorFlow AI puts that workflow in one place while keeping people in control of what gets sent.
+ 
+## Features
+- Add, search and filter authors; CSV import and export
+- LangGraph workflow: research, score, then draft outreach for qualified authors
+- Explainable 0-100 lead score with a reason for every category
+- Drafts in English, French, German and Spanish with edit, approve and reject
+- CRM-style pipeline with a reason recorded for each stage change
+- Community inbox with FAQ replies and handoff to a human
+- Follow-up automation that creates drafts and tasks without sending them
+- Analytics with filters, funnel, country distribution and engagement trend
+- Admin and read-only viewer API keys
+ 
+## Architecture
 ```mermaid
 flowchart LR
-  A[Author] --> R[Research agent] --> S[Scoring] -->|score >= 60| O[Outreach draft] --> H[Human approval]
+  UI[Next.js dashboard] --> API[FastAPI]
+  API --> DB[(PostgreSQL or SQLite)]
+  API --> G[LangGraph workflow]
+  G --> R[Research] --> S[Scoring]
+  S -->|60 or more| D[Outreach draft] --> H[Human approval]
   S -->|below 60| X[Stop]
+  W[Celery worker] --> DB
+  W --> Redis[(Redis)]
+  Bot[Discord bot] --> API
 ```
-
-## Run on Ubuntu
-    sudo apt update && sudo apt install -y python3 python3-venv python3-pip git unzip
-    unzip authorflow.zip && cd authorflow/backend
-    python3 -m venv .venv && source .venv/bin/activate
-    pip install -r requirements.txt
-    cp .env.example .env        # edit API_KEY
-    set -a; source .env; set +a
-    python -m pytest -q
-    python -m app.seed
-    uvicorn app.main:app --reload
-
-Open http://localhost:8000/docs for the API documentation.
-
+ 
+## Tech stack
+| Area | Tools |
+|---|---|
+| Frontend | Next.js (App Router), TypeScript, Tailwind CSS, Recharts, Lucide |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
+| AI | LangGraph, Claude API (optional) |
+| Data and jobs | PostgreSQL, SQLite, Redis, Celery |
+| Testing and deploy | pytest, Vitest, Docker, Render, Neon, Vercel |
+ 
+## Design decisions
+- **Rule-based scoring.** Weights: genre 30, content quality 25, publishing activity 20, market and language 15, completeness 10. Every point can be explained. It is a triage aid, not a measure of writing quality.
+- **Human approval.** Only approved drafts can be sent, each only once. Editing a draft removes its approval.
+- **Demo mode.** Without an API key the app uses templates and labels the output as simulated, so it runs at no cost.
+- **No scraping.** Data comes from manual entry, CSV or the API.
+ 
+## Run locally
+Needs Python 3.12+ and Node 20.9+.
+ 
+```bash
+git clone https://github.com/YOUR_USERNAME/authorflow.git
+cd authorflow/backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env              # set API_KEY
+set -a; source .env; set +a
+python -m app.seed                # 32 fictional authors
+uvicorn app.main:app --reload
+```
+ 
+In a second terminal:
+ 
+```bash
+cd authorflow/frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+ 
+Open http://localhost:3000 and enter your API key in Settings. API documentation is at http://localhost:8000/docs.
+ 
+## Environment variables
+| Name | Purpose |
+|---|---|
+| `DATABASE_URL` | Database connection (SQLite by default) |
+| `API_KEY` | Admin key, required |
+| `CORS_ORIGINS` | Allowed frontend addresses |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Optional, enables real AI output |
+| `NEXT_PUBLIC_API_URL` | Frontend: backend address |
+ 
+Follow-up, rate limit, Redis, SMTP, n8n and Discord settings are listed in `backend/.env.example`.
+ 
+## Database, Docker and integrations
+- Migrations, on an empty database: `alembic upgrade head`
+- Docker (API, worker, PostgreSQL, Redis): `docker compose up --build` from `backend`
+- Discord bot: `pip install -r requirements-discord.txt`, then `python discord_bot.py`
+ 
+## Tests
+```bash
+cd backend && python -m pytest -q
+cd frontend && npm test
+```
+ 
 ## Demo walkthrough
-In a second terminal, from `backend`:
-
-    set -a; source .env; set +a
-    curl -H "X-API-Key: $API_KEY" localhost:8000/authors
-    curl -X POST -H "X-API-Key: $API_KEY" localhost:8000/authors/2/run
-    curl -H "X-API-Key: $API_KEY" localhost:8000/drafts
-    curl -X POST -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
-         -d '{"approve": true}' localhost:8000/drafts/1/decision
-    curl -H "X-API-Key: $API_KEY" localhost:8000/analytics
-
-## Deploy free (Render + Neon)
-1. Push to GitHub:
-
-        cd ..   # the authorflow folder
-        git init && git add . && git commit -m "Phase 1 backend"
-        git branch -M main
-        git remote add origin https://github.com/YOUR_USER/authorflow.git
-        git push -u origin main
-
-2. Create a free Postgres database at neon.tech and copy its connection string.
-3. On render.com: New > Web Service > your repo. Root Directory `backend`, Language `Docker`, Instance `Free`.
-4. Environment variables: `DATABASE_URL` (from Neon), `API_KEY` (long random value,
-   e.g. `openssl rand -hex 24`), and `CORS_ORIGINS`.
-5. Deploy, then open `https://YOUR-APP.onrender.com/docs`.
-
-Leave `ANTHROPIC_API_KEY` unset on a public demo so visitors cannot spend your credit.
-
-## More features
-- CSV: `POST /authors/import`, `GET /authors/export.csv`
-- Sending: `POST /drafts/{id}/send` (approved drafts only, once; mock unless SMTP is set; demo authors are always mock)
-- Community: `POST /community/messages`
-- Follow-ups: `POST /automations/run?days=0`, or `celery -A app.worker worker --beat`
-- Users: `POST /users` returns a key once. Give recruiters a `viewer` key (read-only).
-- Docker: `docker compose up --build`
-- Discord: `pip install -r requirements-discord.txt`, then `python discord_bot.py`
-
-## Dashboard
-    cd frontend
-    npm install
-    cp .env.example .env.local
-    npm run dev          # http://localhost:3000, then add your API key in Settings
-    npm test
-
-Deploy the frontend on Vercel: import the repo, set Root Directory to `frontend`,
-set `NEXT_PUBLIC_API_URL` to your Render URL, then add the Vercel URL to
-`CORS_ORIGINS` on Render (no trailing slash).
-
-## Migrations
-    DATABASE_URL=sqlite:///./fresh.db alembic revision --autogenerate -m "initial"
-    DATABASE_URL=sqlite:///./fresh.db alembic upgrade head
-
+1. **Discover Authors:** add an author with a biography and a published work link.
+2. **AI Research:** run research and read the score breakdown.
+3. **Outreach Studio:** edit and approve the draft, then send it (mock).
+4. **Author profile:** record a response.
+5. **Pipeline and Analytics:** move the author to Interested and see the numbers change.
+ 
+## Deployment
+Backend on Render (Docker, root `backend`), database on Neon, frontend on Vercel (root `frontend`). Set `CORS_ORIGINS` on Render to the Vercel address.
+ 
 ## Known limitations
-Frontend uses hand-written shadcn-style components, not the shadcn CLI. No OpenAI provider or public-source adapters yet. Community classification
-is keyword-based (mostly English), not AI. Human replies are recorded, not posted to Discord.
-Rate limiting is per process. Free hosting has no Celery worker. Demo authors are fictional.
+- Real Claude output, email sending, n8n, the Discord bot, the Celery worker and Docker Compose have not been tested end to end
+- No OpenAI provider or public data source adapters
+- Message classification uses keywords, mostly English
+- Human replies are recorded but not posted to Discord
+- Rate limiting is per server process
+- Free hosting has no background worker; run follow-ups from the Automations page
+ 
+All demo authors are fictional.
+ 

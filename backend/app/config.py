@@ -9,6 +9,10 @@ for prefix in ("postgres://", "postgresql://"):
 API_KEY = os.getenv("API_KEY", "")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
+# Any OpenAI-compatible provider (Groq, Gemini, OpenAI). Used when set.
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
+LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-20b")
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
 
 FOLLOW_UP_DAYS = int(os.getenv("FOLLOW_UP_DAYS", "5"))

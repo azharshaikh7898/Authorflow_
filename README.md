@@ -106,7 +106,7 @@ Backend on Render (Docker, root `backend`), database on Neon, frontend on Vercel
  
 ## Known limitations
 - Real Claude output, email sending, n8n, the Discord bot, the Celery worker and Docker Compose have not been tested end to end
-- No OpenAI provider or public data source adapters
+- No public data source adapters
 - Message classification uses keywords, mostly English
 - Human replies are recorded but not posted to Discord
 - Rate limiting is per server process

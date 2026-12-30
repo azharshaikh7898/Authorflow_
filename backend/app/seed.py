@@ -44,7 +44,8 @@ def add_history(db, author, stage, when):
 
 def main():
     # Demo data must never spend API credit.
-    key, config.ANTHROPIC_API_KEY = config.ANTHROPIC_API_KEY, ""
+    keys = config.ANTHROPIC_API_KEY, config.LLM_API_KEY
+    config.ANTHROPIC_API_KEY = config.LLM_API_KEY = ""
     try:
         Base.metadata.create_all(engine)
         with SessionLocal() as db:
@@ -80,7 +81,7 @@ def main():
             db.commit()
         print("Seeded 32 fictional authors with demo history")
     finally:
-        config.ANTHROPIC_API_KEY = key
+        config.ANTHROPIC_API_KEY, config.LLM_API_KEY = keys
 
 
 if __name__ == "__main__":

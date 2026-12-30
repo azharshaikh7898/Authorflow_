@@ -19,7 +19,7 @@ export default function Settings() {
     run(async () => {
       const health = await api("/health");
       await api("/analytics");
-      setStatus(health.demo_mode ? "Connected. Demo mode: AI output is simulated." : "Connected. Claude is enabled.");
+      setStatus(health.demo_mode ? "Connected. Demo mode: AI output is simulated." : "Connected. AI is enabled.");
       toast("Connected");
     });
   };

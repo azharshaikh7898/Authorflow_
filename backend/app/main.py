@@ -22,7 +22,7 @@ api = {"dependencies": [Depends(require_key)]}
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "demo_mode": not config.ANTHROPIC_API_KEY}
+    return {"status": "ok", "demo_mode": not llm.ai_enabled()}
 
 
 @app.post("/authors", status_code=201, **api)

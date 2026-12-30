@@ -1,4 +1,4 @@
-# AuthorFlow AI (backend)
+# AuthorFlow AI 
 
 Helps content platforms research, score and contact writers, with human approval.
 
@@ -58,11 +58,22 @@ Leave `ANTHROPIC_API_KEY` unset on a public demo so visitors cannot spend your c
 - Docker: `docker compose up --build`
 - Discord: `pip install -r requirements-discord.txt`, then `python discord_bot.py`
 
+## Dashboard
+    cd frontend
+    npm install
+    cp .env.example .env.local
+    npm run dev          # http://localhost:3000, then add your API key in Settings
+    npm test
+
+Deploy the frontend on Vercel: import the repo, set Root Directory to `frontend`,
+set `NEXT_PUBLIC_API_URL` to your Render URL, then add the Vercel URL to
+`CORS_ORIGINS` on Render (no trailing slash).
+
 ## Migrations
     DATABASE_URL=sqlite:///./fresh.db alembic revision --autogenerate -m "initial"
     DATABASE_URL=sqlite:///./fresh.db alembic upgrade head
 
 ## Known limitations
-No frontend yet. No OpenAI provider or public-source adapters yet. Community classification
+Frontend uses hand-written shadcn-style components, not the shadcn CLI. No OpenAI provider or public-source adapters yet. Community classification
 is keyword-based (mostly English), not AI. Human replies are recorded, not posted to Discord.
 Rate limiting is per process. Free hosting has no Celery worker. Demo authors are fictional.

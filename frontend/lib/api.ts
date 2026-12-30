@@ -1,7 +1,7 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export function getKey(): string {
-  try { return localStorage.getItem("apiKey") || ""; } catch { return ""; }
+  try { return localStorage.getItem("apiKey") || process.env.NEXT_PUBLIC_DEMO_KEY || ""; } catch { return process.env.NEXT_PUBLIC_DEMO_KEY || ""; }
 }
 export function setKey(key: string) {
   try { localStorage.setItem("apiKey", key); } catch { /* storage blocked */ }

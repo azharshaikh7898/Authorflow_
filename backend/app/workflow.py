@@ -1,12 +1,12 @@
 """LangGraph: research -> score -> (draft if qualified) -> stop for human approval."""
+import json
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from . import llm
+from . import config, llm
 from .scoring import score_author
-
-QUALIFY_AT = 60
+from .workflow_settings import QUALIFY_AT
 
 
 class State(TypedDict, total=False):
@@ -23,7 +23,8 @@ def research_node(state: State) -> State:
 
 
 def score_node(state: State) -> State:
-    return {"score": score_author(state["author"])}
+    weights = json.loads(config.SCORING_WEIGHTS) if config.SCORING_WEIGHTS else None
+    return {"score": score_author(state["author"], weights)}
 
 
 def draft_node(state: State) -> State:

@@ -1,4 +1,4 @@
-# AuthorFlow AI (Phase 1: backend)
+# AuthorFlow AI (backend)
 
 Helps content platforms research, score and contact writers, with human approval.
 
@@ -49,7 +49,20 @@ In a second terminal, from `backend`:
 
 Leave `ANTHROPIC_API_KEY` unset on a public demo so visitors cannot spend your credit.
 
-## Known limitations (not built yet)
-Frontend, Alembic migrations, users and roles, rate limiting, CSV import/export,
-Celery/Redis automation, Discord, n8n, email, conversations, Docker Compose.
-Nothing is ever sent to authors. Demo authors are fictional.
+## More features
+- CSV: `POST /authors/import`, `GET /authors/export.csv`
+- Sending: `POST /drafts/{id}/send` (approved drafts only, once; mock unless SMTP is set; demo authors are always mock)
+- Community: `POST /community/messages`
+- Follow-ups: `POST /automations/run?days=0`, or `celery -A app.worker worker --beat`
+- Users: `POST /users` returns a key once. Give recruiters a `viewer` key (read-only).
+- Docker: `docker compose up --build`
+- Discord: `pip install -r requirements-discord.txt`, then `python discord_bot.py`
+
+## Migrations
+    DATABASE_URL=sqlite:///./fresh.db alembic revision --autogenerate -m "initial"
+    DATABASE_URL=sqlite:///./fresh.db alembic upgrade head
+
+## Known limitations
+No frontend yet. No OpenAI provider or public-source adapters yet. Community classification
+is keyword-based (mostly English), not AI. Human replies are recorded, not posted to Discord.
+Rate limiting is per process. Free hosting has no Celery worker. Demo authors are fictional.

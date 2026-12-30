@@ -1,11 +1,11 @@
-import secrets
-
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import config, llm
+from .deps import fetch, get_db, log, profile, require_key, row
+from .routes import analytics, authors, automations, community, outreach, users
 from .db import (ActivityLog, Author, AuthorResearch, AuthorScore, Base,
                  OutreachMessage, SessionLocal, engine)
 from .schemas import AuthorIn, Decision, DraftEdit, DraftRequest, StageChange
@@ -14,40 +14,10 @@ from .workflow import build
 Base.metadata.create_all(engine)
 
 
-def require_key(x_api_key: str = Header(default="")):
-    if not config.API_KEY or not secrets.compare_digest(x_api_key.encode(), config.API_KEY.encode()):
-        raise HTTPException(401, "Invalid or missing API key")
-
-
-def get_db():
-    with SessionLocal() as session:
-        yield session
-
-
 app = FastAPI(title="AuthorFlow AI")
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 api = {"dependencies": [Depends(require_key)]}
-
-
-def row(obj) -> dict:
-    return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
-
-
-def fetch(db: Session, model, key: int):
-    obj = db.get(model, key)
-    if not obj:
-        raise HTTPException(404, "Not found")
-    return obj
-
-
-def log(db, author_id, action, detail=""):
-    db.add(ActivityLog(author_id=author_id, action=action, detail=detail))
-
-
-def profile(a: Author) -> dict:
-    keys = ["full_name", "country", "language", "genre", "bio", "profile_url", "work_url"]
-    return {k: getattr(a, k) for k in keys}
 
 
 @app.get("/health")
@@ -149,23 +119,5 @@ def change_stage(author_id: int, change: StageChange, db: Session = Depends(get_
     return row(author)
 
 
-@app.get("/analytics", **api)
-def analytics(db: Session = Depends(get_db)):
-    def count(model, *where):
-        return db.scalar(select(func.count()).select_from(model).where(*where))
-
-    def grouped(column):
-        return dict(db.execute(select(column, func.count()).group_by(column)).all())
-
-    total = count(Author)
-    onboarded = count(Author, Author.stage == "onboarded")
-    return {
-        "authors": total,
-        "researched": db.scalar(select(func.count(func.distinct(AuthorResearch.author_id)))),
-        "drafts": count(OutreachMessage),
-        "approved": count(OutreachMessage, OutreachMessage.status == "approved"),
-        "onboarded": onboarded,
-        "conversion_rate": round(onboarded / total * 100, 1) if total else 0,
-        "by_stage": grouped(Author.stage),
-        "by_country": grouped(Author.country),
-    }
+for module in (authors, outreach, community, automations, analytics, users):
+    app.include_router(module.router, **api)

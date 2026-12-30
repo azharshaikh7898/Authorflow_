@@ -1,0 +1,1 @@
+QUALIFY_AT = 60

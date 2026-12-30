@@ -1,0 +1,24 @@
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: authorflow, POSTGRES_PASSWORD: authorflow, POSTGRES_DB: authorflow}
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "authorflow"], interval: 5s, retries: 10}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+  api:
+    build: .
+    env_file: .env
+    environment: &env
+      DATABASE_URL: postgresql+psycopg://authorflow:authorflow@db:5432/authorflow
+      REDIS_URL: redis://redis:6379/0
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: {db: {condition: service_healthy}}
+  worker:
+    build: .
+    command: celery -A app.worker worker --beat --loglevel=info
+    env_file: .env
+    environment: *env
+    depends_on: {api: {condition: service_started}, redis: {condition: service_started}}
+volumes:
+  pgdata:

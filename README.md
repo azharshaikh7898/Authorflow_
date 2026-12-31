@@ -31,7 +31,10 @@ flowchart LR
   W --> Redis[(Redis)]
   Bot[Discord bot] --> API
 ```
+## Discord community bot
+A Discord bot answers common questions from an approved FAQ list and passes sensitive ones, such as refunds, to a person. Conversations appear on the Community page. I tested it on my own Discord server; it runs locally and is not part of the hosted demo.
 
+![Discord bot replying](docs/screenshots/discord-bot.png)
 ## Tech stack
 | Area | Tools |
 |---|---|

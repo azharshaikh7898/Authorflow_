@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from . import config, llm
 from .deps import fetch, get_db, log, profile, require_key, row
-from .routes import analytics, authors, automations, community, outreach, users
+from .routes import analytics, authors, automations, community, discovery, outreach, users
 from .db import (ActivityLog, Author, AuthorResearch, AuthorScore, Base,
                  OutreachMessage, SessionLocal, engine)
 from .schemas import AuthorIn, Decision, DraftEdit, DraftRequest, StageChange
@@ -119,5 +119,5 @@ def change_stage(author_id: int, change: StageChange, db: Session = Depends(get_
     return row(author)
 
 
-for module in (authors, outreach, community, automations, analytics, users):
+for module in (authors, outreach, community, automations, analytics, users, discovery):
     app.include_router(module.router, **api)

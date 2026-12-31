@@ -30,6 +30,13 @@ export default function Discover() {
     reload();
   });
 
+  const [source, setSource] = useState("France");
+  const find = () => run(async () => {
+    const r = await api("/discovery/wikidata", "POST", { country: source, limit: 10 });
+    toast(`Found ${r.found}, added ${r.created} new`);
+    reload();
+  });
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -42,6 +49,11 @@ export default function Discover() {
           </label>
           <Button variant="ghost" disabled={busy} onClick={() => run(() => download("/authors/export.csv", "authors.csv"))}>Export CSV</Button>
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        Find living novelists on Wikidata
+        <Select name="Source country" options={COUNTRIES} value={source} onChange={setSource} />
+        <Button variant="ghost" disabled={busy} onClick={find}>{busy ? "Working..." : "Find authors"}</Button>
       </div>
       <div className="flex flex-wrap gap-2">
         <input className="input !w-56" placeholder="Search by name" value={filters.q} onChange={(e) => set("q")(e.target.value)} />

@@ -13,7 +13,7 @@ router = APIRouter(prefix="/community", tags=["community"])
 class Incoming(BaseModel):
     external_user: str = Field(min_length=1, max_length=100)
     text: str = Field(min_length=1, max_length=4000)
-    channel: str = Field(default="mock", pattern="^(mock|discord)$")
+    channel: str = Field(default="mock", pattern="^(mock|discord|reddit|facebook)$")
 
 
 class Reply(BaseModel):

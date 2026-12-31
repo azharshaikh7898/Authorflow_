@@ -1,0 +1,19 @@
+name: Daily follow-ups
+on:
+  schedule:
+    - cron: "30 3 * * *"   # 09:00 India time
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the API to check for overdue authors
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          API_KEY: ${{ secrets.API_KEY }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 180 \
+            --retry 3 --retry-delay 30 --retry-all-errors \
+            "$API_URL/health"
+          curl --fail-with-body --silent --show-error --max-time 180 \
+            -X POST -H "X-API-Key: $API_KEY" "$API_URL/automations/run"
